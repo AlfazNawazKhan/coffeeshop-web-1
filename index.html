@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cha & Code | 3D Coffee Experience BD</title>
+    <style>
+        :root {
+            --primary: #6F4E37; /* Coffee Brown */
+            --accent: #C6A87C;  /* Latte Gold */
+            --dark: #1a1a1a;
+            --light: #f5f5f5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body { overflow-x: hidden; background: var(--dark); color: var(--light); }
+
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100vh;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.5rem 5%;
+            backdrop-filter: blur(10px);
+            position: fixed; width: 100%; z-index: 100;
+        }
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+        .nav-links a { color: var(--light); text-decoration: none; margin-left: 2rem; transition: 0.3s; }
+        .nav-links a:hover { color: var(--accent); }
+
+        /* Hero Section */
+        header {
+            height: 100vh;
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 0 5%;
+            max-width: 600px;
+        }
+        h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; margin-bottom: 1rem; }
+        h1 span { color: var(--accent); }
+        p { font-size: 1.1rem; margin-bottom: 2rem; opacity: 0.9; }
+        .btn {
+            display: inline-block; padding: 1rem 2rem;
+            background: var(--accent); color: var(--dark);
+            text-decoration: none; font-weight: bold; border-radius: 50px;
+            transition: 0.3s; width: fit-content;
+        }
+        .btn:hover { transform: translateY(-3px); background: #fff; }
+
+        /* Menu Section */
+        .menu { padding: 5rem 5%; background: rgba(26,26,26,0.95); }
+        .section-title { text-align: center; margin-bottom: 3rem; color: var(--accent); font-size: 2rem; }
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            padding: 2rem; border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: 0.3s;
+        }
+        .card:hover { border-color: var(--accent); transform: translateY(-5px); }
+        .price { color: var(--accent); font-size: 1.2rem; font-weight: bold; margin-top: 0.5rem; display: block;}
+        .tag { font-size: 0.8rem; background: var(--primary); padding: 2px 8px; border-radius: 4px; margin-bottom: 0.5rem; display: inline-block;}
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header { align-items: center; text-align: center; }
+            .nav-links { display: none; } /* Simplified for demo */
+            #canvas-container { opacity: 0.4; } /* Dim 3D on mobile for readability */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Background Container -->
+    <div id="canvas-container"></div>
+
+    <nav>
+        <div class="logo">Cha & Code ☕</div>
+        <div class="nav-links">
+            <a href="#">Home</a>
+            <a href="#menu">Menu</a>
+            <a href="#">Locations</a>
+        </div>
+    </nav>
+
+    <header>
+        <h1>Premium Coffee <br><span>Made in Bangladesh</span></h1>
+        <p>Experience the perfect blend of Sylheti tea tradition and modern espresso culture. Vibe-coded for the next generation.</p>
+        <a href="#menu" class="btn">Explore Menu</a>
+    </header>
+
+    <section id="menu" class="menu">
+        <h2 class="section-title">Our Signature Menu</h2>
+        <div class="grid">
+            <div class="card">
+                <span class="tag">Best Seller</span>
+                <h3>Dhaka Dark Roast</h3>
+                <p>Strong espresso with a hint of cardamom.</p>
+                <span class="price">৳ 250</span>
+            </div>
+            <div class="card">
+                <span class="tag">Traditional</span>
+                <h3>Sylheti Milk Tea</h3>
+                <p>Authentic strong brew with pure dairy cream.</p>
+                <span class="price">৳ 120</span>
+            </div>
+            <div class="card">
+                <span class="tag">Cold</span>
+                <h3>Date Palm Cold Brew</h3>
+                <p>Infused with natural date palm sugar from Rajshahi.</p>
+                <span class="price">৳ 300</span>
+            </div>
+            <div class="card">
+                <span class="tag">Snack</span>
+                <h3>Bakarkhani Bites</h3>
+                <p>Traditional flaky pastry paired perfectly with chai.</p>
+                <span class="price">৳ 80</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // SCENE SETUP
+        const scene = new THREE.Scene();
+        // Warm fog to blend into the dark background
+        scene.fog = new THREE.FogExp2(0x1a1a1a, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Performance optimization
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // LIGHTING
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xC6A87C, 1, 100);
+        pointLight.position.set(5, 5, 5);
+        scene.add(pointLight);
+
+        // 3D COFFEE CUP (Procedural Geometry)
+        const cupGroup = new THREE.Group();
+
+        // Cup Body
+        const geometry = new THREE.CylinderGeometry(1.2, 1, 2.5, 32);
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0xf5f5f5, 
+            roughness: 0.2,
+            metalness: 0.1
+        });
+        const cup = new THREE.Mesh(geometry, material);
+        cupGroup.add(cup);
+
+        // Coffee Liquid
+        const liquidGeo = new THREE.CircleGeometry(1.1, 32);
+        const liquidMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, side: THREE.DoubleSide });
+        const liquid = new THREE.Mesh(liquidGeo, liquidMat);
+        liquid.rotation.x = Math.PI / 2;
+        liquid.position.y = 1.2;
+        cupGroup.add(liquid);
+
+        // Handle
+        const handleGeo = new THREE.TorusGeometry(0.6, 0.1, 16, 32, Math.PI);
+        const handle = new THREE.Mesh(handleGeo, material);
+        handle.position.set(1.2, 0, 0);
+        handle.rotation.z = Math.PI / 2;
+        cupGroup.add(handle);
+
+        scene.add(cupGroup);
+        camera.position.z = 5;
+
+        // STEAM PARTICLES
+        const particleCount = 100;
+        const particlesGeo = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        
+        for(let i = 0; i < particleCount * 3; i+=3) {
+            positions[i] = (Math.random() - 0.5) * 1;     // x spread
+            positions[i+1] = Math.random() * 3 + 1.5;     // y start above cup
+            positions[i+2] = (Math.random() - 0.5) * 1;   // z spread
+        }
+        
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const particlesMat = new THREE.PointsMaterial({
+            size: 0.05,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.4
+        });
+        const steam = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(steam);
+
+        // ANIMATION LOOP
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+
+            // Gentle floating rotation
+            cupGroup.rotation.y = Math.sin(time * 0.5) * 0.2 + Math.PI / 4;
+            cupGroup.position.y = Math.sin(time) * 0.1;
+
+            // Steam animation
+            const pos = steam.geometry.attributes.position.array;
+            for(let i = 1; i < pos.length; i+=3) {
+                pos[i] += 0.02; // Move up
+                if(pos[i] > 5) pos[i] = 1.5; // Reset
+            }
+            steam.geometry.attributes.position.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // RESPONSIVE HANDLER
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // MOUSE INTERACTION (Parallax effect)
+        document.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth) * 2 - 1;
+            const y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            cupGroup.rotation.x = y * 0.2;
+            cupGroup.rotation.z = x * 0.1;
+        });
+    </script>
+</body>
+</html>
